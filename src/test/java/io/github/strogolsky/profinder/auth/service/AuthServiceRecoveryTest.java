@@ -229,7 +229,7 @@ class AuthServiceRecoveryTest {
         TooManyAttemptsException locked = assertThrows(TooManyAttemptsException.class,
                 () -> service.resetPassword(request));
 
-        assertEquals(429, locked.getStatus().getStatusCode());
+        assertEquals(429, locked.getStatusCode());
         assertEquals("321", String.valueOf(locked.getHeaders().get("Retry-After")));
         verify(redisClient, never()).get(CODE_KEY);
         verify(userService, never()).updatePassword(any(UUID.class), anyString());

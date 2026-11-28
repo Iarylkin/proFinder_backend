@@ -121,7 +121,7 @@ class MessagingRepositoriesTest {
 
         EntityManager entityManager = chats.getEntityManager();
 
-        assertThrows(PersistenceException.class, () -> entityManager.flush());
+        assertThrows(PersistenceException.class, entityManager::flush);
     }
 
     // ---- ChatMessageRepository ----
