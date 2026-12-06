@@ -46,3 +46,7 @@ nb-configuration.xml
 
 # Local dev JWT keys
 keys/
+
+# Local SonarQube: the scanner cache and the token of the local server
+.scannerwork/
+.sonar-token

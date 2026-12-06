@@ -65,9 +65,28 @@ services:
     networks:
       - elk
 
+  # Local SonarQube to see the Sonar issues before the push. Not started by `docker-compose up -d`:
+  # `docker-compose --profile sonar up -d sonarqube`, then `./scripts/sonar-local.sh`.
+  # The embedded database is enough for one developer; the analysis is kept in the volumes.
+  sonarqube:
+    image: sonarqube:community
+    container_name: profinder-sonarqube
+    profiles: ["sonar"]
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
 volumes:
   db_data:
   minio_data:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
 
 networks:
   elk:

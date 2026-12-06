@@ -50,6 +50,8 @@ mvn -B checkstyle:checkstyle                       # Run Checkstyle checks
 cp .env.example .env                              # Local secrets (git-ignored), fill in the values
 ./scripts/generate-dev-keys.sh                    # Throw-away JWT key pair into keys/ (git-ignored)
 docker-compose up -d                              # Start all services (PostgreSQL, Elasticsearch, Redis, MinIO, Kibana)
+docker-compose --profile sonar up -d sonarqube    # Local SonarQube on :9000 (not part of the plain `up -d`)
+./scripts/sonar-local.sh                          # Analyse the code with it: the same rules as SonarCloud, before the push
 ```
 
 ## Codebase Architecture
