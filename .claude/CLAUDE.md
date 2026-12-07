@@ -100,7 +100,7 @@ The layers (each is a sub-package of the module that owns the class):
   - `UserService` — Account creation, email/password changes
   - `ProfileService`, `ProfileFactory` — Creates the profile of a new user by its role (and sets the default location), reads a profile by user id, applies the personal data (name, phone, location) to a profile
   - `OrderService`, `CustomerService`, `ProfessionalService` — CRUD + queries
-  - `BidService` — Bid lifecycle (create, approve; the other bids of the order are rejected)
+  - `BidService` — Bid lifecycle (create, approve; the other bids of the order are rejected; one bid per professional per order is also the database constraint `uq_bids_order_professional`, a request that loses the race is `409`)
   - `ChatService`, `ChatMessageService` — Chat session & message persistence
   - `MailService` — Email notifications (via Mailtrap in dev)
   - `TokenService` — JWT token generation (the current user is resolved by `UserContext`, not by this module)

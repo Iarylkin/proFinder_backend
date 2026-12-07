@@ -13,15 +13,18 @@ import io.github.strogolsky.profinder.core.repository.OrderRepository;
 import io.github.strogolsky.profinder.core.search.OrderSearchDto;
 import io.github.strogolsky.profinder.core.search.OrderSearchMapper;
 import io.github.strogolsky.profinder.core.search.OrderSearchService;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -114,7 +118,37 @@ class BidServiceFlowTest {
 
         assertSame(created, result);
         assertEquals(BidStatus.CREATED, result.getStatus());
-        verify(bidRepository).persist(created);
+        verify(bidRepository).persistAndFlush(created);
+    }
+
+    @Test
+    void secondBidOfAProfessionalLostTheRaceAndIsConflict() {
+        Bid duplicate = new Bid();
+        duplicate.setOrder(order);
+        duplicate.setProfessional(bid.getProfessional());
+        doThrow(violationOf(Bid.ORDER_PROFESSIONAL_UNIQUE)).when(bidRepository).persistAndFlush(duplicate);
+
+        ClientErrorException thrown = assertThrows(ClientErrorException.class, () -> service.create(duplicate));
+
+        assertEquals(409, thrown.getResponse().getStatus());
+    }
+
+    @Test
+    void anotherDatabaseErrorIsNotHiddenAsConflict() {
+        Bid broken = new Bid();
+        broken.setOrder(order);
+        broken.setProfessional(bid.getProfessional());
+        ConstraintViolationException failure = violationOf("another_constraint");
+        doThrow(failure).when(bidRepository).persistAndFlush(broken);
+
+        ConstraintViolationException thrown = assertThrows(ConstraintViolationException.class,
+                () -> service.create(broken));
+
+        assertSame(failure, thrown);
+    }
+
+    private static ConstraintViolationException violationOf(final String constraint) {
+        return new ConstraintViolationException("duplicate", new SQLException("duplicate"), constraint);
     }
 
     // ---- approval ----

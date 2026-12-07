@@ -9,6 +9,7 @@ import io.github.strogolsky.profinder.core.entity.ProfessionalProfile;
 import io.github.strogolsky.profinder.core.entity.Review;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -19,6 +20,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -149,6 +151,35 @@ class CoreRepositoriesTest extends CoreRepositoryTestBase {
 
         assertEquals(2, firstPage.size());
         assertEquals(1, secondPage.size());
+    }
+
+    @Test
+    @TestTransaction
+    void aProfessionalCannotBidTwiceOnTheSameOrder() {
+        data();
+        Order sink = order(anna, prague, "Sink");
+        bid(sink, jan, 100);
+        bid(sink, jan, 200);
+
+        ConstraintViolationException thrown = assertThrows(ConstraintViolationException.class,
+                bids.getEntityManager()::flush);
+
+        assertEquals(Bid.ORDER_PROFESSIONAL_UNIQUE, thrown.getConstraintName());
+    }
+
+    @Test
+    @TestTransaction
+    void theSameProfessionalMayBidOnAnotherOrderAndAnotherProfessionalOnTheSameOrder() {
+        data();
+        Order sink = order(anna, prague, "Sink");
+        Order roof = order(anna, prague, "Roof");
+        bid(sink, jan, 100);
+        bid(roof, jan, 100);
+        bid(sink, eva, 100);
+
+        bids.getEntityManager().flush();
+
+        assertEquals(2, bids.findByOrderId(sink.getId(), 1, 10).size());
     }
 
     @Test

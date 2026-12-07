@@ -14,10 +14,13 @@ import io.github.strogolsky.profinder.core.search.OrderSearchMapper;
 import io.github.strogolsky.profinder.core.search.OrderSearchService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -65,6 +68,11 @@ public class BidService {
     /**
      * Creates a new bid for an order and assigns it the {@link BidStatus#CREATED} status.
      *
+     * <p>
+     * The bid is written at once: two requests of one professional for the same order can both pass the check of
+     * the caller, and only the unique constraint of the database stops the second one ({@code 409}).
+     * </p>
+     *
      * @param bid the bid to create
      * @return the newly persisted bid
      */
@@ -74,7 +82,16 @@ public class BidService {
                 bid.getProfessional().getId());
 
         bid.setStatus(BidStatus.CREATED);
-        bidRepository.persist(bid);
+        try {
+            bidRepository.persistAndFlush(bid);
+        } catch (ConstraintViolationException e) {
+            if (Bid.ORDER_PROFESSIONAL_UNIQUE.equals(e.getConstraintName())) {
+                log.warn("Bid already exists: orderId={}, professionalId={}",
+                        bid.getOrder().getId(), bid.getProfessional().getId());
+                throw new ClientErrorException("Order bid already exists", Response.Status.CONFLICT);
+            }
+            throw e;
+        }
 
         log.debug("Response created with ID={}, status={}", bid.getId(), bid.getStatus());
         return bid;
