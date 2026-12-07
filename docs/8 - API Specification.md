@@ -1,7 +1,7 @@
 # ProFinder — API Specification
 
-- **Version:** 1.21
-- **Date:** 2026-11-06
+- **Version:** 1.22
+- **Date:** 2026-12-07
 - **Status:** Stable
 - **Purpose:** Every REST endpoint across the 5 services (path, method, auth, request/response shape) plus the Error Catalog those endpoints reference. The Error Catalog lives here (not as its own file) because error codes only exist to serve API responses.
 
@@ -69,6 +69,8 @@ State changes are `PATCH`es of the order: there are no `/publish`, `/close` or `
 | `DELETE /reviews/{id}` | author or Moderator | — | `204` | `FORBIDDEN`, `NOT_FOUND` |
 | `GET /users/{id}/reviews` | **public** | `?direction=CUSTOMER\|PROFESSIONAL&page=&size=` | `200 { items: ReviewResponse[], page, size, total }` | `NOT_FOUND` |
 | `POST /reviews/{id}/replies` | the reviewed professional, or the original customer replying back | `ReviewReplyCreateRequest {text}` | `201 ReviewReplyResponse` | `VALIDATION_ERROR`, `FORBIDDEN` (review is `PROFESSIONAL`-direction — no replies allowed), `NOT_FOUND` |
+
+> **Open question (reviews):** may one customer review the same professional more than once? The table says `POST /reviews` is an upsert (a second review replaces the first), but the current code creates a new review every time and nothing limits them, so one customer can pull the rating of a professional up or down at will. To decide: one review per (customer, professional) as an upsert, or one review per completed order (`order_id` in the request). The API tests do not fix this behaviour until it is decided.
 
 #### Profiles & Categories
 ---
@@ -161,7 +163,7 @@ Source: [7 - Application Classes.md § 2. Auth Service](7%20-%20Application%20Cl
 
 | Endpoint | Auth | Request | Response | Errors |
 |---|---|---|---|---|
-| `POST /auth/login` | **public** | `LoginRequest {email, password}` | `200 LoginResponse {access_token, refresh_token, user: {id, role, status}}` — succeeds even if `SUSPENDED`/`BANNED` (they can still log in to see their status/file an appeal per [4 - Business logic.md § Report Workflow](4%20-%20Business%20logic.md#report-workflow)); logging in while `DELETED` triggers reactivation (`account.reactivated`) | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED`, `VALIDATION_ERROR` |
+| `POST /auth/login` | **public** | `LoginRequest {email, password, role}` (the role the account was registered with; another role is `INVALID_CREDENTIALS`) | `200 LoginResponse {access_token, refresh_token, user: {id, role, status}}` — succeeds even if `SUSPENDED`/`BANNED` (they can still log in to see their status/file an appeal per [4 - Business logic.md § Report Workflow](4%20-%20Business%20logic.md#report-workflow)); logging in while `DELETED` triggers reactivation (`account.reactivated`) | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED`, `VALIDATION_ERROR` |
 | `GET /auth/{provider}/login` | **public** | `?role=CUSTOMER\|PROFESSIONAL` (required for a new account) | `302` to the provider; the role travels in the signed `state`. Only `google` in MVP | `VALIDATION_ERROR` |
 | `GET /auth/{provider}/link` | authenticated | — | `302` to the provider, to add another way to sign in to the current account | — |
 | `GET /auth/{provider}/callback` | **public** (OAuth redirect) | `?code=&state=` | `200 LoginResponse`. A new identity creates the account **and its profile** with the role from `state` (display name and avatar from the provider profile); a known identity just signs in; a new identity with a verified email that matches an existing account is linked to it; in link mode it is added to the current account | `VALIDATION_ERROR`, `ACCOUNT_NOT_FOUND`, `PROVIDER_EMAIL_REQUIRED`, `IDENTITY_ALREADY_LINKED` |
@@ -468,6 +470,7 @@ Any other unhandled server exception (a bug, an unexpected null, a driver timeou
 
 | Version | Date | Change |
 |---|---|---|
+| 1.22 | 2026-12-07 | **Login carries the role:** `LoginRequest {email, password, role}` as the code does. **Open question** added under Reviews: one review per customer and professional, or one per order. |
 | 1.21 | 2026-11-06 | **`PATCH` semantics:** `null` is the same as not sent; `""` clears an optional text field (phone, description); first name, last name and the categories are required and can only be replaced (`CATEGORY_REQUIRED` for an empty list). |
 | 1.20 | 2026-11-06 | **Error body checked on the running app:** the `401` of a missing token has the problem body with `UNAUTHENTICATED` (the "no body" limitation is gone); the title and the `detail` of a built-in error come from the code (no `HTTP 404 Not Found`); an unreadable body has the `detail` "The request body is malformed". |
 | 1.19 | 2026-11-06 | **Error body is RFC 9457:** `application/problem+json` with `type`, `title`, `status`, `detail`, `instance` and the extension member `code`; a failed field check lists `violations` (`field`, `in`, `message`) instead of the `details` map; the `{"error": {...}}` envelope is gone. |
