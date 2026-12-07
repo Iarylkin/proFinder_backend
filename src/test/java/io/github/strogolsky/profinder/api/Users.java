@@ -1,6 +1,7 @@
 package io.github.strogolsky.profinder.api;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -30,6 +31,11 @@ final class Users {
 
     static User professional() {
         return register("PROFESSIONAL");
+    }
+
+    /** A request sent on behalf of the user: its token and a JSON body. */
+    static RequestSpecification as(final User user) {
+        return given().auth().oauth2(user.token()).contentType(JSON);
     }
 
     static String randomEmail() {
