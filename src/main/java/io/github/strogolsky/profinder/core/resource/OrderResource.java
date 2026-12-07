@@ -16,7 +16,7 @@ import io.github.strogolsky.profinder.core.search.OrderSearchService;
 import io.github.strogolsky.profinder.core.service.BidService;
 import io.github.strogolsky.profinder.core.service.CustomerService;
 import io.github.strogolsky.profinder.core.service.OrderService;
-import jakarta.annotation.security.PermitAll;
+import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
@@ -171,7 +171,7 @@ public class OrderResource {
      */
     @GET
     @Path("/{orderId}")
-    @PermitAll
+    @Authenticated
     public Response getById(@PathParam("orderId") final UUID orderId) {
         log.info("Get order by ID: {}", orderId);
         Order result = orderService.getById(orderId);
@@ -186,7 +186,7 @@ public class OrderResource {
      * @return list of all orders
      */
     @GET
-    @PermitAll
+    @Authenticated
     public Response getOrders(
             @BeanParam final OrderFilterRequest criteria,
             @BeanParam final PageRequest pagination) {
