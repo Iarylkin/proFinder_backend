@@ -7,6 +7,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * A chat belongs to a pair of users that are only ids, kept in order: the smaller id is always the first.
  */
 @QuarkusTest
+@Tag("repository")
 class MessagingRepositoriesTest {
 
     private static final int PAGE_SIZE = 2;

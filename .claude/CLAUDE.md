@@ -33,6 +33,9 @@ mvn -B clean package -DskipTests                   # Full build without tests
 mvn -B test                                         # Run unit tests
 mvn test -Dtest=YourTestClass                     # Run single test class
 mvn test -Dtest=YourTestClass#testMethod          # Run specific test method
+mvn test -Dgroups=api                              # Only the tests of the REST resources (tag `api`, needs Docker)
+mvn test -Dgroups=repository                       # Only the tests of the repositories (tag `repository`, needs Docker)
+mvn test -DexcludedGroups=api,repository          # Only the unit tests, no Docker
 ```
 
 ### Code Quality

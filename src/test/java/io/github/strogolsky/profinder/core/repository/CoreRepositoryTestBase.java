@@ -11,11 +11,13 @@ import io.github.strogolsky.profinder.core.entity.Review;
 import jakarta.inject.Inject;
 
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Builds and saves the rows that the tests of the repositories of the {@code core} database need. The
  * profiles take the id of a user of the {@code auth} database: it is a plain id here, nothing else is needed.
  */
+@Tag("repository")
 abstract class CoreRepositoryTestBase {
 
     @Inject

@@ -5,6 +5,7 @@ import io.github.strogolsky.profinder.auth.entity.UserRole;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Runs on a real PostgreSQL database of the {@code auth} module: the email is looked up exactly as it was saved.
  */
 @QuarkusTest
+@Tag("repository")
 class UserRepositoryTest {
 
     @Inject
